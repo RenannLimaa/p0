@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 import httpx
 import pytest
 
@@ -24,18 +26,22 @@ def _make_settings(**kwargs: object) -> Settings:
 
 def test_summarize_success_and_auth_header() -> None:
     captured_headers: dict[str, str] = {}
+    captured_payload: dict[str, object] = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
         captured_headers.update(dict(request.headers))
+        captured_payload.update(json.loads(request.content))
         return httpx.Response(200, json={"response": "Resumo curto e claro."})
 
     client = httpx.Client(transport=httpx.MockTransport(handler))
-    settings = _make_settings(ollama_api_key="super-secret-token")
+    settings = _make_settings(ollama_api_key="super-secret-token", temperature=0.45, num_predict=512)
 
     result = summarize_with_ollama("Resuma", settings, client=client)
 
     assert result == "Resumo curto e claro."
     assert captured_headers.get("authorization") == "Bearer super-secret-token"
+    assert captured_payload["model"] == "llama3.2:3b"
+    assert captured_payload["options"] == {"temperature": 0.45, "num_predict": 512}
 
 
 @pytest.mark.parametrize("status_code", [401, 403])

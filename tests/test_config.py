@@ -21,6 +21,9 @@ def test_load_settings_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
         "NUM_PREDICT",
         "OLLAMA_API_KEY",
         "OLLAMA_REQUIRE_AUTH",
+        "LOG_LEVEL",
+        "LOG_FILE",
+        "VERBOSE",
     ):
         monkeypatch.delenv(key, raising=False)
 
@@ -34,6 +37,9 @@ def test_load_settings_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.num_predict == 300
     assert settings.ollama_api_key is None
     assert settings.require_api_key is False
+    assert settings.log_level == "INFO"
+    assert settings.log_file == "summarizer.log"
+    assert settings.verbose is False
 
 
 def test_load_settings_cli_overrides_precedence(monkeypatch: pytest.MonkeyPatch) -> None:
