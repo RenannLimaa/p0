@@ -7,10 +7,10 @@ Aplicação CLI em Python para resumir o conteúdo de páginas web em português
 - **Python:** `>= 3.11`
 - **Ollama:** instalado e em execução localmente (ou acessível via rede)
 - **Principais bibliotecas:**
-  - `httpx` — requisições HTTP para buscar páginas e chamar a API do Ollama
-  - `beautifulsoup4` — extração e limpeza de texto HTML
-  - `python-dotenv` — carregamento de variáveis de ambiente a partir de `.env`
-  - `pytest` (opcional/dev) — execução da suíte de testes automatizados
+  - `httpx>=0.27.2` — requisições HTTP para buscar páginas e chamar a API do Ollama
+  - `beautifulsoup4>=4.12.3` — extração e limpeza de texto HTML
+  - `python-dotenv>=1.0.1` — carregamento de variáveis de ambiente a partir de `.env`
+  - `pytest>=8.3.3` (opcional/dev) — execução da suíte de testes automatizados
 
 ## Instalação
 
@@ -48,6 +48,9 @@ Variáveis disponíveis:
 | `NUM_PREDICT` | Limite máximo de tokens gerados pelo Ollama | `300` |
 | `OLLAMA_API_KEY` | Chave Bearer opcional (para endpoints protegidos) | *(vazio)* |
 | `OLLAMA_REQUIRE_AUTH` | Se `true`, exige `OLLAMA_API_KEY` configurada | `false` |
+| `LOG_LEVEL` | Nível de log (`DEBUG`, `INFO`, `WARNING`, `ERROR`) | `INFO` |
+| `LOG_FILE` | Arquivo local de log (vazio desabilita gravação em arquivo) | `summarizer.log` |
+| `VERBOSE` | Se `true`, também exibe logs no `stderr` | `false` |
 
 > **Nota:** Certifique-se de que o modelo configurado esteja disponível no Ollama (`ollama pull llama3.2:3b`).
 
@@ -68,14 +71,19 @@ uv run main.py \
   --url https://cp-algorithms.com/data_structures/disjoint_set_union.html \
   --model llama3.2:3b \
   --num-predict 300 \
-  --temperature 0.2
+  --temperature 0.2 \
+  --verbose
 ```
 
-Para listar todas as opções disponíveis:
+Para listar todas as opções disponíveis (incluindo `--log-level` e `--log-file`):
 
 ```bash
 uv run main.py --help
 ```
+
+## Registros de execução (Logs)
+
+A aplicação registra metadados básicos de execução (modelo, host, timeout, quantidade de caracteres extraídos, tempo de resposta e erros tratados) em `summarizer.log` (ignorado pelo Git) e opcionalmente no `stderr` via `--verbose` ou `LOG_LEVEL=DEBUG`. Chaves, tokens, credenciais e conteúdos completos de páginas ou prompts **nunca** são registrados.
 
 ## Exemplo de entrada e saída
 
