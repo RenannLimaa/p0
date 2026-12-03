@@ -6,6 +6,8 @@ from typing import Any
 
 from dotenv import load_dotenv
 
+VALID_LOG_LEVELS = {"DEBUG", "INFO", "WARNING", "ERROR"}
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -17,6 +19,9 @@ class Settings:
     num_predict: int
     ollama_api_key: str | None = None
     require_api_key: bool = False
+    log_level: str = "INFO"
+    log_file: str | None = "summarizer.log"
+    verbose: bool = False
 
 
 def _parse_float(name: str, raw: Any) -> float:
@@ -70,6 +75,15 @@ def load_settings(overrides: dict[str, Any] | None = None) -> Settings:
     )
     require_api_key = raw_require_auth if isinstance(raw_require_auth, bool) else _parse_bool(str(raw_require_auth))
 
+    raw_log_level = opts["log_level"] if opts.get("log_level") is not None else os.getenv("LOG_LEVEL", "INFO")
+    log_level = str(raw_log_level).strip().upper()
+
+    raw_log_file = opts["log_file"] if opts.get("log_file") is not None else os.getenv("LOG_FILE", "summarizer.log")
+    log_file = str(raw_log_file).strip() or None
+
+    raw_verbose = opts["verbose"] if opts.get("verbose") is not None else os.getenv("VERBOSE", "false")
+    verbose = raw_verbose if isinstance(raw_verbose, bool) else _parse_bool(str(raw_verbose))
+
     if not ollama_host:
         raise ValueError("Configuração inválida: OLLAMA_HOST está vazio.")
     if not ollama_model:
@@ -82,6 +96,8 @@ def load_settings(overrides: dict[str, Any] | None = None) -> Settings:
         raise ValueError("Configuração inválida: TEMPERATURE não pode ser negativa.")
     if num_predict <= 0:
         raise ValueError("Configuração inválida: NUM_PREDICT deve ser maior que zero.")
+    if log_level not in VALID_LOG_LEVELS:
+        raise ValueError("Configuração inválida: LOG_LEVEL deve ser DEBUG, INFO, WARNING ou ERROR.")
     if require_api_key and not ollama_api_key:
         raise ValueError("Credencial ausente: OLLAMA_API_KEY é obrigatória quando OLLAMA_REQUIRE_AUTH=true.")
 
@@ -94,4 +110,7 @@ def load_settings(overrides: dict[str, Any] | None = None) -> Settings:
         num_predict=num_predict,
         ollama_api_key=ollama_api_key,
         require_api_key=require_api_key,
+        log_level=log_level,
+        log_file=log_file,
+        verbose=verbose,
     )
