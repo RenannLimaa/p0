@@ -3,8 +3,12 @@ from __future__ import annotations
 from urllib.parse import urlparse
 
 
-def read_url() -> str:
-    user_input = input("Digite a URL da página para resumir: ").strip()
+def read_url(provided_url: str | None = None) -> str:
+    if provided_url is not None:
+        user_input = provided_url.strip()
+    else:
+        user_input = input("Digite a URL da página para resumir: ").strip()
+
     if not user_input:
         raise ValueError("Entrada vazia. Informe uma URL válida.")
 
