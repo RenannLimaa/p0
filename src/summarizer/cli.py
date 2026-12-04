@@ -9,7 +9,7 @@ from summarizer.config import load_settings
 from summarizer.extractor import extract_text_from_html
 from summarizer.fetcher import fetch_webpage
 from summarizer.input_reader import read_url
-from summarizer.llm_client import summarize_with_ollama
+from summarizer.llm_client import summarize_with_llm
 from summarizer.logger import configure_logging
 from summarizer.presenter import print_summary
 from summarizer.prompt import build_summary_prompt
@@ -18,23 +18,24 @@ from summarizer.prompt import build_summary_prompt
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="webpage-summarizer",
-        description="Resume o conteúdo de uma página web usando um LLM via Ollama.",
+        description="Resume o conteúdo de uma página web em português usando um LLM (Gemini ou Ollama).",
     )
     parser.add_argument("positional_url", nargs="?", default=None, help="URL da página para resumir.")
     parser.add_argument("--url", dest="flag_url", default=None, help="URL da página para resumir.")
-    parser.add_argument("--host", dest="ollama_host", default=None, help="URL do servidor Ollama.")
-    parser.add_argument("--model", dest="ollama_model", default=None, help="Nome do modelo no Ollama.")
+    parser.add_argument("--provider", dest="llm_provider", default=None, help="Provedor LLM (ex.: gemini, ollama).")
+    parser.add_argument("--base-url", "--host", dest="llm_base_url", default=None, help="URL base OpenAI-compatível do provedor LLM.")
+    parser.add_argument("--model", dest="llm_model", default=None, help="Nome do modelo no provedor LLM.")
     parser.add_argument("--timeout", dest="request_timeout", type=float, default=None, help="Timeout em segundos.")
     parser.add_argument("--max-chars", dest="max_chars", type=int, default=None, help="Máximo de caracteres extraídos da página.")
     parser.add_argument("--temperature", dest="temperature", type=float, default=None, help="Temperatura de geração.")
-    parser.add_argument("--num-predict", dest="num_predict", type=int, default=None, help="Limite de tokens gerados pelo Ollama.")
-    parser.add_argument("--api-key", dest="ollama_api_key", default=None, help="Chave de API opcional para o endpoint Ollama.")
+    parser.add_argument("--max-tokens", "--num-predict", dest="llm_max_tokens", type=int, default=None, help="Limite máximo de tokens na resposta.")
+    parser.add_argument("--api-key", dest="llm_api_key", default=None, help="Chave de API para o provedor LLM.")
     parser.add_argument(
         "--require-auth",
         dest="require_api_key",
         action="store_true",
         default=None,
-        help="Exige OLLAMA_API_KEY configurada antes de enviar a requisição.",
+        help="Exige LLM_API_KEY configurada antes de enviar a requisição.",
     )
     parser.add_argument("--log-level", dest="log_level", default=None, help="Nível de log (DEBUG, INFO, WARNING, ERROR).")
     parser.add_argument("--log-file", dest="log_file", default=None, help="Caminho do arquivo de log (vazio desabilita).")
@@ -51,13 +52,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     overrides = {
-        "ollama_host": args.ollama_host,
-        "ollama_model": args.ollama_model,
+        "llm_provider": args.llm_provider,
+        "llm_base_url": args.llm_base_url,
+        "llm_model": args.llm_model,
         "request_timeout": args.request_timeout,
         "max_chars": args.max_chars,
         "temperature": args.temperature,
-        "num_predict": args.num_predict,
-        "ollama_api_key": args.ollama_api_key,
+        "llm_max_tokens": args.llm_max_tokens,
+        "llm_api_key": args.llm_api_key,
         "require_api_key": args.require_api_key,
         "log_level": args.log_level,
         "log_file": args.log_file,
@@ -74,13 +76,14 @@ def main(argv: list[str] | None = None) -> int:
             verbose=settings.verbose,
         )
         logger.info(
-            "Iniciando sumarização | model=%s host=%s timeout=%.1fs temperature=%.2f num_predict=%d auth=%s",
-            settings.ollama_model,
-            settings.ollama_host,
+            "Iniciando sumarização | provider=%s model=%s base_url=%s timeout=%.1fs temperature=%.2f max_tokens=%d auth=%s",
+            settings.llm_provider,
+            settings.llm_model,
+            settings.llm_base_url,
             settings.request_timeout,
             settings.temperature,
-            settings.num_predict,
-            "configured" if settings.ollama_api_key else "none",
+            settings.llm_max_tokens,
+            "configured" if settings.llm_api_key else "none",
         )
 
         url = read_url(provided_url)
@@ -96,7 +99,7 @@ def main(argv: list[str] | None = None) -> int:
         logger.debug("Prompt preparado | prompt_chars=%d", len(prompt))
 
         started_at = time.monotonic()
-        summary = summarize_with_ollama(prompt, settings)
+        summary = summarize_with_llm(prompt, settings)
         elapsed_ms = int((time.monotonic() - started_at) * 1000)
         logger.info("Resumo recebido | response_chars=%d duration_ms=%d", len(summary), elapsed_ms)
 
