@@ -63,7 +63,7 @@ def test_cli_logs_do_not_leak_secrets_or_page_content(
     )
     monkeypatch.setattr(
         cli_module,
-        "summarize_with_ollama",
+        "summarize_with_llm",
         lambda prompt, settings: "Resumo final gerado.",
     )
 
@@ -104,7 +104,7 @@ def test_cli_error_log_does_not_leak_secret(
     def raise_auth_error(prompt: str, settings: object) -> str:
         raise RuntimeError("Credencial inválida ou sem permissão para acessar o LLM.")
 
-    monkeypatch.setattr(cli_module, "summarize_with_ollama", raise_auth_error)
+    monkeypatch.setattr(cli_module, "summarize_with_llm", raise_auth_error)
 
     exit_code = cli_module.main(
         [
