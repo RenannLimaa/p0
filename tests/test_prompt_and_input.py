@@ -34,9 +34,13 @@ def test_parse_args_cli_flags() -> None:
         [
             "--url",
             "https://example.com",
+            "--provider",
+            "gemini",
+            "--base-url",
+            "https://generativelanguage.googleapis.com/v1beta/openai",
             "--model",
-            "llama3.2:3b",
-            "--num-predict",
+            "gemini-2.5-flash",
+            "--max-tokens",
             "250",
             "--temperature",
             "0.1",
@@ -44,6 +48,8 @@ def test_parse_args_cli_flags() -> None:
     )
 
     assert args.flag_url == "https://example.com"
-    assert args.ollama_model == "llama3.2:3b"
-    assert args.num_predict == 250
+    assert args.llm_provider == "gemini"
+    assert args.llm_base_url == "https://generativelanguage.googleapis.com/v1beta/openai"
+    assert args.llm_model == "gemini-2.5-flash"
+    assert args.llm_max_tokens == 250
     assert args.temperature == 0.1
