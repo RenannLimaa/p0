@@ -2,6 +2,8 @@
 
 CLI em Python para resumir páginas web em português via API OpenAI-compatível (`/chat/completions`), com suporte a **Gemini (Google AI Studio)** e **Ollama** local.
 
+**[Link para vídeo](https://www.youtube.com/watch?v=5bDIjgzc55I)**
+
 ## Instalação
 
 ```bash
